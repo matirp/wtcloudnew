@@ -16,7 +16,10 @@ function daysAgo(n) {
   const d = new Date(); d.setDate(d.getDate() - n); return d;
 }
 function dateStr(d) {
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
@@ -263,10 +266,20 @@ async function seed() {
   // ── Create menu for last 3 days + next 4 days ────────────────────────────
   console.log('Creating meal menus…');
   const menuDocs = [];
+
+  // Use local date string same as server's todayStr()
+  const localDateStr = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
   for (let i = -3; i <= 4; i++) {
-    const d = new Date(); d.setDate(d.getDate() + i);
+    const d = new Date();
+    d.setDate(d.getDate() + i);
     menuDocs.push({
-      date:      dateStr(d),
+      date:      localDateStr(d),
       breakfast: pick(MENU_ITEMS.breakfast),
       lunch:     pick(MENU_ITEMS.lunch),
       dinner:    pick(MENU_ITEMS.dinner),

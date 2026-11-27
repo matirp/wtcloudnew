@@ -2,30 +2,39 @@ import { Link, useLocation } from 'react-router-dom';
 
 const NAV_ITEMS = [
   { group: 'Main', items: [
-    { to: '/scanner',    icon: 'bi-camera-video',   label: 'Scanner'    },
-    { to: '/dashboard',  icon: 'bi-grid-1x2',        label: 'Dashboard'  },
+    { to: '/scanner',    icon: 'bi-camera-video-fill', label: 'Scanner'    },
+    { to: '/dashboard',  icon: 'bi-grid-1x2-fill',     label: 'Dashboard'  },
   ]},
   { group: 'Subscribers', items: [
-    { to: '/customers',  icon: 'bi-people',           label: 'Customers'  },
-    { to: '/attendance', icon: 'bi-check2-square',    label: 'Attendance' },
-    { to: '/leaves',     icon: 'bi-calendar-x',       label: 'Leave'      },
+    { to: '/customers',  icon: 'bi-people-fill',        label: 'Customers'  },
+    { to: '/attendance', icon: 'bi-check2-square',      label: 'Attendance' },
+    { to: '/leaves',     icon: 'bi-calendar-x-fill',    label: 'Leave'      },
   ]},
   { group: 'Operations', items: [
-    { to: '/menu',       icon: 'bi-journal-text',     label: 'Menu'       },
-    { to: '/payments',   icon: 'bi-credit-card',      label: 'Payments'   },
-    { to: '/notices',    icon: 'bi-megaphone',        label: 'Notices'    },
+    { to: '/menu',       icon: 'bi-journal-richtext',   label: 'Menu'       },
+    { to: '/payments',   icon: 'bi-credit-card-fill',   label: 'Payments'   },
+    { to: '/notices',    icon: 'bi-megaphone-fill',     label: 'Notices'    },
   ]},
 ];
+
+// Avatar initials colours cycle
+const AVATAR_COLORS = ['#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981','#ef4444','#06b6d4'];
+
+export { AVATAR_COLORS };
 
 export default function Sidebar() {
   const { pathname } = useLocation();
 
   return (
     <aside className="sidebar">
-      {/* Brand */}
+      {/* ── Brand ── */}
       <Link to="/scanner" className="sidebar-brand">
-        <div className="sidebar-brand-icon">
-          <i className="bi bi-cup-hot" />
+        <div className="sidebar-brand-logo">
+          <img
+            src="https://images.unsplash.com/photo-1567521464027-f127ff144326?w=80&q=80"
+            alt="Mess"
+            onError={(e) => { e.target.style.display='none'; e.target.parentNode.innerHTML = '<i class="bi bi-cup-hot" style="color:#fff;font-size:20px"></i>'; }}
+          />
         </div>
         <div>
           <div className="sidebar-brand-text">MessMgmt</div>
@@ -33,7 +42,7 @@ export default function Sidebar() {
         </div>
       </Link>
 
-      {/* Nav groups */}
+      {/* ── Nav groups ── */}
       {NAV_ITEMS.map((group) => (
         <div key={group.group} className="sidebar-section">
           <div className="sidebar-section-label">{group.group}</div>
@@ -51,9 +60,17 @@ export default function Sidebar() {
       ))}
 
       <div className="sidebar-divider mt-auto" />
-      <div className="sidebar-section">
-        <div style={{ fontSize: 11, color: '#475569', padding: '0 8px 12px' }}>
-          Version 1.0.0
+
+      {/* ── Bottom info ── */}
+      <div className="sidebar-section pb-3">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 4px' }}>
+          <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg,#3b82f6,#6366f1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <i className="bi bi-person-fill" style={{ color: '#fff', fontSize: 14 }} />
+          </div>
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0' }}>Admin</div>
+            <div style={{ fontSize: 11, color: '#475569' }}>Mess Manager</div>
+          </div>
         </div>
       </div>
     </aside>

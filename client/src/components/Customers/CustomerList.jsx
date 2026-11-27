@@ -4,6 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { customerAPI } from '../../api/customers';
 import { formatDate, isExpired } from '../../utils/slot';
 
+// Generate a consistent colour from a name string
+const AVATAR_COLORS = ['#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981','#ef4444','#06b6d4','#f97316'];
+function avatarColor(name) { let h = 0; for (const c of (name||'')) h = (h*31 + c.charCodeAt(0)) & 0xffff; return AVATAR_COLORS[h % AVATAR_COLORS.length]; }
+function initials(name) { return (name||'?').split(' ').map((n)=>n[0]).join('').slice(0,2).toUpperCase(); }
+
 const PAY_COLOR  = { Paid: '#22c55e', Pending: '#ef4444', Partial: '#f59e0b' };
 const PAY_BG     = { Paid: '#f0fdf4', Pending: '#fef2f2', Partial: '#fffbeb' };
 
@@ -145,7 +150,17 @@ export default function CustomerList() {
                   return (
                     <tr key={c._id}>
                       <td><code>{c.messId}</code></td>
-                      <td style={{ fontWeight: 500 }}>{c.name}</td>
+                      <td>
+                        <div className="d-flex align-items-center gap-2">
+                          <div className="customer-avatar" style={{ background: avatarColor(c.name) }}>
+                            {initials(c.name)}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: 14 }}>{c.name}</div>
+                            <div style={{ fontSize: 12, color: '#94a3b8' }}>{c.email}</div>
+                          </div>
+                        </div>
+                      </td>
                       <td className="text-muted">{c.phone}</td>
                       <td style={{ fontSize: 13 }}>{c.planType}</td>
                       <td style={{ fontSize: 13 }}>

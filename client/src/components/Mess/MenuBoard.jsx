@@ -3,9 +3,12 @@ import { menuAPI } from '../../api/menu';
 import { todayStr } from '../../utils/slot';
 
 const MEALS = [
-  { key: 'breakfast', label: 'Breakfast', icon: 'bi-brightness-high', bg: '#fffbeb', color: '#b45309', time: '7:30 – 9:30 AM'  },
-  { key: 'lunch',     label: 'Lunch',     icon: 'bi-sun',             bg: '#eff6ff', color: '#1d4ed8', time: '12:30 – 2:30 PM' },
-  { key: 'dinner',    label: 'Dinner',    icon: 'bi-moon-stars',      bg: '#f5f3ff', color: '#6d28d9', time: '7:00 – 9:00 PM'  },
+  { key: 'breakfast', label: 'Breakfast', icon: 'bi-brightness-high', bg: '#fffbeb', color: '#b45309', time: '7:30 – 9:30 AM',
+    img: 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=400&q=80' },
+  { key: 'lunch',     label: 'Lunch',     icon: 'bi-sun',             bg: '#eff6ff', color: '#1d4ed8', time: '12:30 – 2:30 PM',
+    img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&q=80'  },
+  { key: 'dinner',    label: 'Dinner',    icon: 'bi-moon-stars',      bg: '#f5f3ff', color: '#6d28d9', time: '7:00 – 9:00 PM',
+    img: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&q=80'  },
 ];
 
 export default function MenuBoard() {
@@ -85,19 +88,22 @@ export default function MenuBoard() {
             <div className="row g-3">
               {MEALS.map((m) => (
                 <div key={m.key} className="col-md-4">
-                  <div className="rounded-3 p-3 h-100" style={{ border: `1px solid ${m.bg}`, background: `${m.bg}55` }}>
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                      <div style={{ width: 32, height: 32, background: m.bg, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: m.color }}>
-                        <i className={`bi ${m.icon}`} />
+                  <div className="meal-card card-hover h-100">
+                    <img
+                      src={m.img}
+                      alt={m.label}
+                      className="meal-card-img"
+                      onError={(e) => { e.target.style.display='none'; }}
+                    />
+                    <div className="meal-card-body">
+                      <div className="meal-card-label d-flex align-items-center gap-1" style={{ color: m.color }}>
+                        <i className={`bi ${m.icon}`} />{m.label}
+                        <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94a3b8', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>{m.time}</span>
                       </div>
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: 14, color: m.color }}>{m.label}</div>
-                        <div style={{ fontSize: 11, color: '#94a3b8' }}>{m.time}</div>
+                      <div className="meal-card-items">
+                        {menu[m.key] || <span className="text-muted fst-italic">Not set</span>}
                       </div>
                     </div>
-                    <p style={{ fontSize: 14, color: '#374151', margin: 0 }}>
-                      {menu[m.key] || <span className="text-muted fst-italic">Not set</span>}
-                    </p>
                   </div>
                 </div>
               ))}
