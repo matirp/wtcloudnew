@@ -1,23 +1,32 @@
-# Mess Management System with Face Recognition
+# MessMgmt — Mess Management System
 
-A full-stack college web-technology project — no login required, open direct access to every feature.
+A full-stack **MERN** (MongoDB, Express.js, React, Node.js) **Mess Management System** with in-browser face recognition, JWT authentication, meal plan tracking, upcoming menu planning, payments, and leave management.
 
-- **Frontend:** React (Vite) + Bootstrap 5 + react-bootstrap, with [face-api.js](https://github.com/justadudewhohacks/face-api.js) for in-browser face recognition.
-- **Backend:** Node.js + Express + Mongoose (REST API, no auth middleware).
-- **Database:** MongoDB.
+---
+
+## Tech Stack
+
+- **Frontend:** React 18 (Vite) + Bootstrap 5 + `react-bootstrap` + React Router v6 + Context API + [face-api.js](https://github.com/justadudewhohacks/face-api.js)
+- **Backend:** Node.js + Express.js + Mongoose + JSON Web Tokens (`jsonwebtoken`) + `bcryptjs`
+- **Database:** MongoDB (local or Atlas)
+- **Testing:** Jest + Supertest + `mongodb-memory-server` (backend), Vitest + Testing Library (frontend)
+
+---
 
 ## Features
 
-| Feature | Detail |
+| Feature | Description |
 |---|---|
-| **Face Scanner** | Live webcam (`getUserMedia`) + face-api.js: matches a face against enrolled descriptors and shows the subscriber's mess card instantly. Falls back to manual Mess ID. |
-| **Meal Check-in** | Auto-detects the current meal slot (with override). Decrements one meal credit. Blocks duplicate check-ins for the same slot+day. |
-| **Customer CRUD** | Add / list / update / deactivate subscribers with client- and server-side validation. |
-| **Face Enrollment** | Capture a 128-d face descriptor from the webcam during add/edit and store it. |
-| **Attendance Log** | Filterable table of all check-ins by date, slot, or Mess ID. |
-| **Dashboard** | Active subscriber count, total meals remaining, today's check-ins per slot, pending payments. |
+| **Landing Page & Auth** | Responsive landing page with **Home & Login**, **Plans & Cost Calculator**, and **Features** tabs. Includes JWT-based manager login, a **Demo Quick Login (Admin)** button, and clickable **Admin Contact Details**. |
+| **Dashboard** | Overview of active subscribers, expired subscriptions, low-meal alerts (`≤5`), pending payments, enrolled faces, today's check-ins, and today's menu. |
+| **Face Scanner** | Live webcam (`getUserMedia`) + `face-api.js` matching against enrolled 128-d face descriptors, with fallback to manual numeric **Mess ID** lookup. |
+| **Meal Check-in** | Auto-detects the current meal slot (Breakfast / Lunch / Dinner) with manual override. Decrements meal credits and prevents duplicate check-ins for the same slot and day. |
+| **Customer Management** | Full CRUD for subscribers with sequential numeric Mess IDs (`1`, `2`, `3`, …), client- and server-side validation, and optional webcam face enrollment. |
+| **Attendance Log** | Filterable log of all meal check-ins by date, meal slot, or Mess ID. |
+| **Upcoming Menu Planner** | View Today's Menu and set Breakfast, Lunch, and Dinner for upcoming days. |
+| **Payments & Leaves** | Record and track subscriber payments and manage subscriber leave requests. |
 
-### Fixed plan tiers (30-day validity)
+### Plan Tiers (30-Day Validity)
 
 | Plan | Meals | Slots |
 |---|---|---|
@@ -25,127 +34,138 @@ A full-stack college web-technology project — no login required, open direct a
 | Lunch Only | 30 | Lunch |
 | Breakfast + Dinner | 60 | Breakfast + Dinner |
 
-## Folder structure
+---
 
-```
+## Folder Structure
+
+```text
 wtcloudnew/
-  server/                    Node + Express + Mongoose REST API
-    server.js                Entry point (open routes, no auth)
-    config/db.js
-    models/                  Customer.js, Attendance.js
-    middleware/              error.js
-    routes/                  customerRoutes.js, attendanceRoutes.js
-    utils/                   plans.js, seed.js
-    tests/                   jest + supertest + mongodb-memory-server
-  client/                    React + Vite + Bootstrap 5
-    vite.config.js           dev proxy /api → http://localhost:5000
-    public/models/           face-api.js weight files (see below)
-    src/
-      App.jsx                router — opens at /scanner
-      components/
-        Navbar.jsx           Scanner | Customers | Attendance | Dashboard
-        Scanner/             Scanner.jsx, faceApi.js, FaceOverlay.jsx, FaceCapture.jsx
-        Customers/           CustomerList.jsx, CustomerForm.jsx
-        Attendance/          AttendanceLog.jsx, Dashboard.jsx
-      api/                   axios.js, customers.js, attendance.js
-      utils/                 validation.js, slot.js
-      __tests__/             vitest
+├── server/                         # Node.js + Express + Mongoose REST API
+│   ├── server.js                   # Express app & route mounting
+│   ├── config/db.js                # MongoDB connection
+│   ├── middleware/
+│   │   ├── auth.js                 # JWT verification middleware
+│   │   └── error.js                # Centralized error handler
+│   ├── models/
+│   │   ├── User.js                 # Manager / user accounts
+│   │   ├── Customer.js             # Subscribers & numeric messId generator
+│   │   ├── Attendance.js           # Meal check-in records
+│   │   ├── Menu.js                 # Daily & upcoming menus
+│   │   ├── Payment.js              # Payment records
+│   │   └── Leave.js                # Leave requests
+│   ├── routes/
+│   │   ├── authRoutes.js           # /api/auth (login, register, me)
+│   │   ├── customerRoutes.js       # /api/customers
+│   │   ├── attendanceRoutes.js     # /api/attendance
+│   │   ├── menuRoutes.js           # /api/menu
+│   │   ├── paymentRoutes.js        # /api/payments
+│   │   └── leaveRoutes.js          # /api/leaves
+│   ├── utils/
+│   │   ├── plans.js                # Plan meal/validity helpers
+│   │   ├── seed.js                 # Seeds default admin account
+│   │   └── seedData.js             # Seeds sample mess data
+│   └── tests/                      # Jest + Supertest + mongodb-memory-server
+└── client/                         # React + Vite + Bootstrap 5
+    ├── vite.config.js              # Dev proxy (/api -> http://localhost:5000)
+    ├── public/models/              # face-api.js weight files
+    └── src/
+        ├── App.jsx                 # Auth-gated routing
+        ├── main.jsx                # BrowserRouter + AuthProvider
+        ├── index.css               # Custom styles & animations
+        ├── context/AuthContext.jsx # Global auth state (JWT + user)
+        ├── api/                    # Axios instance & API modules
+        ├── utils/                  # slot.js, validation.js
+        └── components/
+            ├── Auth/AuthPage.jsx   # Landing page (Login, Plans Calculator, Features)
+            ├── Navbar.jsx          # Sidebar navigation & logout
+            ├── Attendance/         # Dashboard.jsx, AttendanceLog.jsx
+            ├── Scanner/            # Scanner.jsx, FaceCapture.jsx, FaceOverlay.jsx, faceApi.js
+            ├── Customers/          # CustomerList.jsx, CustomerForm.jsx
+            └── Mess/               # MenuBoard.jsx, PaymentManager.jsx, LeaveManager.jsx
 ```
+
+---
+
+## API Endpoints
+
+| Prefix | Purpose |
+|---|---|
+| `GET /api/health` | Server health check |
+| `/api/auth` | `POST /login`, `POST /register`, `GET /me` |
+| `/api/customers` | CRUD, stats, and face descriptor lookup |
+| `/api/attendance` | Meal check-in and attendance logs |
+| `/api/menu` | Get today's/weekly menu and save upcoming day menus |
+| `/api/payments` | Record and list subscriber payments |
+| `/api/leaves` | Create, list, and manage leave requests |
+
+---
 
 ## Prerequisites
 
 - **Node.js 18+**
-- **MongoDB** — local `mongodb://127.0.0.1:27017/mess` or a free Atlas cluster
-- A **webcam** for face scan/enrollment (manual Mess ID lookup works without one)
+- **MongoDB** (local `mongodb://127.0.0.1:27017/mess` or Atlas)
+- A **webcam** for live face scanning and enrollment (manual Mess ID lookup works without one)
 
-## Quick start
+---
 
-### 1 — Server
+## Quick Start
+
+### 1. Server Setup
 
 ```bash
 cd server
 npm install
-cp .env.example .env        # set MONGO_URI; JWT_SECRET not needed
-npm run dev                 # → http://localhost:5000
+cp .env.example .env
 ```
 
-**`.env` minimum:**
-```
+Minimum `server/.env`:
+```env
 PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/mess
+JWT_SECRET=your_secret_key_here
 ```
 
-### 2 — Client
+Seed the default admin account (`admin@mess.local` / `admin123`) and start the server:
+```bash
+npm run seed
+npm run dev                 # -> http://localhost:5000
+```
+
+### 2. Client Setup
 
 ```bash
 cd client
 npm install
-# ⚠ Place face-api.js model weights in client/public/models/  (see below)
-npm run dev                 # → http://localhost:5173
+npm run dev                 # -> http://localhost:5173
 ```
 
-Open **http://localhost:5173** — it lands directly on the scanner.
+Open **http://localhost:5173** and sign in using the **Demo Quick Login (Admin)** button or your seeded admin credentials.
 
-### 3 — Face recognition model weights
+### 3. Face Recognition Model Weights
 
-Download from the face-api.js GitHub repo and copy into `client/public/models/`:
-
-```
+Download the weights from the `face-api.js` repository and place them in `client/public/models/`:
+```text
 https://github.com/justadudewhohacks/face-api.js/tree/master/weights
 ```
 
 Required files:
-```
-public/models/
-  tiny_face_detector_model-weights_manifest.json
-  tiny_face_detector_model-shard1
-  face_landmark_68_model-weights_manifest.json
-  face_landmark_68_model-shard1
-  face_recognition_model-weights_manifest.json
-  face_recognition_model-shard1
-  face_recognition_model-shard2
-```
+- `tiny_face_detector_model-weights_manifest.json` & `tiny_face_detector_model-shard1`
+- `face_landmark_68_model-weights_manifest.json` & `face_landmark_68_model-shard1`
+- `face_recognition_model-weights_manifest.json`, `face_recognition_model-shard1` & `face_recognition_model-shard2`
 
-Without the weights: face-scan is disabled but **manual Mess ID lookup still works**.
+Without the weights, face scanning is disabled, but **manual Mess ID lookup still works**.
 
-## npm packages
+---
 
-| | Packages |
-|---|---|
-| **server** | express, mongoose, cors, dotenv, morgan |
-| **server dev** | nodemon, jest, supertest, mongodb-memory-server |
-| **client** | react, react-dom, react-router-dom, axios, bootstrap, react-bootstrap, face-api.js |
-| **client dev** | vite, @vitejs/plugin-react, vitest, @testing-library/react, jsdom |
-
-## Running tests
+## Running Tests & Build
 
 ```bash
-cd server && npm test        # jest + supertest (in-memory MongoDB) — 24 tests
-cd client && npm test        # vitest — 9 tests
+# Backend tests (Jest + Supertest + mongodb-memory-server)
+npm --prefix server test
+
+# Frontend tests (Vitest)
+npm --prefix client test
+
+# Frontend production build
+npm --prefix client run build
 ```
-
-## API reference
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/health` | Server health |
-| GET | `/api/customers` | List (filters: search, active, planType, paymentStatus) |
-| GET | `/api/customers/faces` | Enrolled face descriptors for the scanner |
-| GET | `/api/customers/by-mess/:id` | Look up by Mess ID |
-| GET | `/api/customers/:id` | Get one |
-| POST | `/api/customers` | Create |
-| PUT | `/api/customers/:id` | Update (plan change recomputes meals & validity) |
-| PUT | `/api/customers/:id/face` | Store face descriptor |
-| DELETE | `/api/customers/:id` | Deactivate (`?hard=true` to hard-delete) |
-| POST | `/api/attendance/checkin` | Check in `{ messId, mealSlot }` |
-| GET | `/api/attendance` | All logs (filters: date, mealSlot, messId) |
-
-## End-to-end demo
-
-1. Start the server and client.
-2. Go to **Customers → Add Customer**. Fill in name / phone / plan. Tick **Enroll Face** → face the webcam → click **Capture Face** → **Create Customer**. The customer gets a Mess ID like `MESS-0001`.
-3. Go to **Scanner**. Click **Start Scanning** — the webcam opens and starts detecting. Face the camera: the customer card appears on the right showing Plan, Validity, Meals Remaining, Payment Status.
-4. Confirm the **Meal Slot** (auto-detected) and click **Check In** — meals decrement by 1.
-5. Try **Check In** again for the same slot → "Already checked in for Breakfast today".
-6. For a customer without an enrolled face: type their Mess ID in the **Manual ID Lookup** box and click **Look Up** — same card and check-in flow.
-7. Go to **Attendance** to see the logged entry. Go to **Dashboard** to see today's totals.
