@@ -70,7 +70,7 @@ export default function Dashboard() {
           alt="Mess dining"
         />
         <div className="dashboard-hero-content">
-          <h1>{greeting}, Admin</h1>
+          <h1>{greeting}, Owner</h1>
           <p>{dateStr}</p>
           <p style={{ fontSize: 13, opacity: .75, marginTop: 4 }}>
             {todayLog.length} check-in{todayLog.length !== 1 ? 's' : ''} today &nbsp;·&nbsp;

@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Spinner } from 'react-bootstrap';
 import { useAuth } from './context/AuthContext';
 import AuthPage from './components/Auth/AuthPage';
+import Profile from './components/Auth/Profile';
 import Sidebar from './components/Navbar';
 import Scanner from './components/Scanner/Scanner';
 import CustomerList from './components/Customers/CustomerList';
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="/menu"                  element={<MenuBoard />} />
           <Route path="/leaves"                element={<LeaveManager />} />
           <Route path="/payments"              element={<PaymentManager />} />
+          <Route path="/profile"               element={<Profile />} />
           <Route path="*"                      element={<Navigate to="/scanner" replace />} />
         </Routes>
       </main>

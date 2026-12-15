@@ -24,7 +24,7 @@ export { AVATAR_COLORS };
 
 export default function Sidebar() {
   const { pathname } = useLocation();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return (
     <aside className="sidebar">
@@ -38,7 +38,7 @@ export default function Sidebar() {
           />
         </div>
         <div>
-          <div className="sidebar-brand-text">MessMgmt</div>
+          <div className="sidebar-brand-text">{user?.messName || user?.name || 'DineSync'}</div>
           <div className="sidebar-brand-sub">Mess Management System</div>
         </div>
       </Link>
@@ -64,23 +64,26 @@ export default function Sidebar() {
 
       {/* ── Bottom info ── */}
       <div className="sidebar-section pb-3">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 8px 4px' }}>
+        <Link
+          to="/profile"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '8px 8px 4px',
+            textDecoration: 'none',
+            borderRadius: 8,
+          }}
+        >
           <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg,#3b82f6,#6366f1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <i className="bi bi-person-fill" style={{ color: '#fff', fontSize: 14 }} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || 'Admin'}</div>
-            <div style={{ fontSize: 11, color: '#475569', textTransform: 'capitalize' }}>{user?.role || 'Mess Manager'}</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || 'Owner'}</div>
+            <div style={{ fontSize: 11, color: '#475569', textTransform: 'capitalize' }}>{user?.role === 'admin' ? 'Owner' : (user?.role || 'Owner')}</div>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            title="Logout"
-            className="btn btn-sm btn-link text-secondary p-1"
-          >
-            <i className="bi bi-box-arrow-right" style={{ fontSize: 16 }} />
-          </button>
-        </div>
+          <i className="bi bi-chevron-right" style={{ color: '#64748b', fontSize: 12 }} />
+        </Link>
       </div>
     </aside>
   );
