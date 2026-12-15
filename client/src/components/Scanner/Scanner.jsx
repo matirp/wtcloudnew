@@ -18,11 +18,11 @@ export default function Scanner() {
   const videoRef     = useRef(null);
   const canvasRef    = useRef(null);
   const streamRef    = useRef(null);
-  const matchRef     = useRef(null);   // matching interval (stops after match)
-  const trackRef     = useRef(null);   // tracking interval (runs continuously)
+  const matchRef     = useRef(null);
+  const trackRef     = useRef(null);
   const enrolledRef  = useRef([]);
-  const photoFileRef = useRef(null);
-  const matchCustomerRef = useRef(null); // mirror of matchCustomer for use inside intervals
+  const matchCustomerRef  = useRef(null);
+  const faceGoneTimerRef  = useRef(null); // timer to clear card when face leaves
 
   // ── general state ──────────────────────────────────────────────────────────
   const [modelStatus,   setModelStatus]   = useState('loading');
@@ -46,12 +46,6 @@ export default function Scanner() {
   const [reEnrollTarget,  setReEnrollTarget]  = useState(null);
   const [captureProgress, setCaptureProgress] = useState(0);
 
-  // ── photo match ────────────────────────────────────────────────────────────
-  const [photoFile,     setPhotoFile]     = useState(null);
-  const [photoPreview,  setPhotoPreview]  = useState(null);
-  const [photoMsg,      setPhotoMsg]      = useState('');
-  const [photoMatching, setPhotoMatching] = useState(false);
-
   const warn = (msg) => setWarnings((w) => (w.includes(msg) ? w : [...w, msg]));
 
   // ── camera helpers ─────────────────────────────────────────────────────────
@@ -73,6 +67,7 @@ export default function Scanner() {
   const stopCamera = useCallback(() => {
     if (matchRef.current)  { clearInterval(matchRef.current);  matchRef.current  = null; }
     if (trackRef.current)  { clearInterval(trackRef.current);  trackRef.current  = null; }
+    if (faceGoneTimerRef.current) { clearTimeout(faceGoneTimerRef.current); faceGoneTimerRef.current = null; }
     setScanning(false);
     if (streamRef.current) { streamRef.current.getTracks().forEach((t) => t.stop()); streamRef.current = null; }
     setCameraOn(false);
@@ -102,9 +97,7 @@ export default function Scanner() {
       }
       try {
         const data = await loadEnrolled();
-        if (!cancelled) setStatusMsg(data.length > 0
-          ? `Ready — ${data.length} enrolled face(s). Click ▶ Start Scanning.`
-          : 'Ready — no enrolled faces yet. Enroll via Customers → Edit.');
+        if (!cancelled) setStatusMsg('');
       } catch { if (!cancelled) warn('Could not load enrolled faces.'); }
       if (!cancelled) await startCamera();
     })();
@@ -124,29 +117,61 @@ export default function Scanner() {
 
   // ── live scanning loop ─────────────────────────────────────────────────────
   // Two loops run in parallel:
-  //   trackRef  — 200ms: always draws the detection box so it follows the face
-  //   matchRef  — 700ms: attempts recognition until a match is found, then stops
+  //   trackRef  — 200ms: draws the detection box, clears card when face disappears
+  //   matchRef  — 700ms: continuous recognition — identifies enrolled, shows
+  //               "Unknown" for unenrolled, clears card when face leaves frame
+  const consecutiveRef  = useRef(0);   // consecutive match count for the same person
+  const lastMessIdRef   = useRef(null); // tracks who was last matched
+
   const startScanning = () => {
     if (modelStatus !== 'ready') { warn('Models not ready yet.'); return; }
     if (!cameraOn) { warn('Camera not available. Use Photo Match or Manual ID Lookup.'); return; }
     setWarnings([]); setCheckinMsg(''); setCheckinError('');
+    consecutiveRef.current  = 0;
+    lastMessIdRef.current   = null;
     setScanning(true);
     setStatusMsg('Scanning… look directly at the camera.');
 
-    // ── Tracking loop (fast — just draws the box) ──────────────────────────
+    // ── Tracking loop — 200ms ─────────────────────────────────────────────
     trackRef.current = setInterval(async () => {
       try {
         const video = videoRef.current;
         if (!video || video.readyState < 2) return;
         const result = await detectFaceFull(video);
-        // Keep drawing even after a match so the box keeps following the face.
-        // Color: green after match, yellow while searching.
-        const isMatched = !!matchCustomerRef.current;
-        drawOverlay(result, isMatched ? matchCustomerRef.current.name : null, isMatched ? '#28a745' : '#ffc107');
+        if (!result) {
+          // No face in frame — clear the overlay and the card after 1.5s
+          drawOverlay(null, null);
+          if (faceGoneTimerRef.current) return;
+          faceGoneTimerRef.current = setTimeout(() => {
+            // Only auto-clear if the person walked away (no manual lookup active)
+            if (matchCustomerRef.current) {
+              matchCustomerRef.current = null;
+              setMatchCustomer(null);
+              setCheckinMsg('');
+              setCheckinError('');
+              consecutiveRef.current = 0;
+              lastMessIdRef.current  = null;
+              setStatusMsg('No face detected — waiting for next person…');
+            }
+            faceGoneTimerRef.current = null;
+          }, 1500);
+          return;
+        }
+        // Face is present — cancel any pending clear timer
+        if (faceGoneTimerRef.current) {
+          clearTimeout(faceGoneTimerRef.current);
+          faceGoneTimerRef.current = null;
+        }
+        const isMatched = !!matchCustomerRef.current && matchCustomerRef.current !== 'unknown';
+        const isUnknown = matchCustomerRef.current === 'unknown';
+        drawOverlay(result,
+          isMatched ? matchCustomerRef.current.name : isUnknown ? 'Unknown' : null,
+          isMatched ? '#28a745' : isUnknown ? '#ef4444' : '#ffc107'
+        );
       } catch { /* ignore per-frame errors */ }
     }, 200);
 
-    // ── Matching loop (slower — does recognition) ──────────────────────────
+    // ── Matching loop — 700ms ─────────────────────────────────────────────
     matchRef.current = setInterval(async () => {
       try {
         const video = videoRef.current;
@@ -154,16 +179,17 @@ export default function Scanner() {
 
         const result = await detectFaceFull(video);
         if (!result) {
-          setDebugLine('No face detected');
-          setStatusMsg('👁 No face detected — look directly at the camera.');
+          setDebugLine('No face in frame');
           return;
         }
 
-        setDebugLine(`face score=${result.detection?.score?.toFixed(3)}`);
+        setDebugLine(`score=${result.detection?.score?.toFixed(3)}`);
 
         const customers = enrolledRef.current;
+
+        // No enrolled faces at all
         if (customers.length === 0) {
-          setStatusMsg('Face detected but no enrolled faces. Click ↺ Refresh.');
+          setStatusMsg('Face detected — no enrolled subscribers. Enroll via Customers → Edit.');
           return;
         }
 
@@ -175,24 +201,48 @@ export default function Scanner() {
         setDebugLine(`matched=${m.matched} dist=${distStr} closest="${m.closest}"`);
 
         if (!m.matched) {
-          setStatusMsg(`😐 Face detected — closest: "${m.closest}" dist=${distStr} (need ≤0.60). Re-enroll or improve lighting.`);
+          // ── Unknown person ───────────────────────────────────────────────
+          consecutiveRef.current = 0;
+          lastMessIdRef.current  = null;
+          // Show unknown card only if no one is currently matched
+          if (!matchCustomerRef.current) {
+            matchCustomerRef.current = 'unknown';
+            setMatchCustomer('unknown');
+            setStatusMsg(`Unknown person detected — not enrolled in this mess (dist=${distStr})`);
+          }
           return;
         }
 
-        // ✅ Match found — stop the matching loop but keep tracking loop alive
-        clearInterval(matchRef.current); matchRef.current = null;
-        setScanning(false);
+        // ── Potential match — require 3 consecutive frames ───────────────
+        if (lastMessIdRef.current !== m.messId) {
+          consecutiveRef.current = 1;
+          lastMessIdRef.current  = m.messId;
+        } else {
+          consecutiveRef.current += 1;
+        }
+
+        setStatusMsg(`Verifying… ${consecutiveRef.current}/3 (${m.messId}, dist=${distStr})`);
+
+        if (consecutiveRef.current < 3) return; // not confirmed yet
+
+        // ── Confirmed match ───────────────────────────────────────────────
+        // Don't re-fetch if already showing the same person
+        if (matchCustomerRef.current && matchCustomerRef.current !== 'unknown' &&
+            matchCustomerRef.current.messId === m.messId) return;
 
         const res = await customerAPI.byMess(m.messId);
         applyMatch(res.data);
-        setStatusMsg(`✅ Matched: ${res.data.name} (distance ${distStr})`);
+        setStatusMsg(`Matched: ${res.data.name} (distance ${distStr})`);
       } catch (frameErr) { setDebugLine('frame error: ' + frameErr.message); }
     }, 700);
   };
 
   const stopScanning = () => {
-    if (matchRef.current) { clearInterval(matchRef.current); matchRef.current = null; }
-    if (trackRef.current) { clearInterval(trackRef.current); trackRef.current = null; }
+    if (matchRef.current)  { clearInterval(matchRef.current);  matchRef.current  = null; }
+    if (trackRef.current)  { clearInterval(trackRef.current);  trackRef.current  = null; }
+    if (faceGoneTimerRef.current) { clearTimeout(faceGoneTimerRef.current); faceGoneTimerRef.current = null; }
+    consecutiveRef.current = 0;
+    lastMessIdRef.current  = null;
     setScanning(false);
     drawOverlay(null, null);
     setStatusMsg('Scanning stopped.');
@@ -206,58 +256,6 @@ export default function Scanner() {
     const auto    = getMealSlot();
     const allowed = allowedSlots(customer.planType);
     setMealSlot(auto && allowed.includes(auto) ? auto : allowed[0] || 'Breakfast');
-  };
-
-  // ── photo match ────────────────────────────────────────────────────────────
-  const onPhotoChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setPhotoFile(file);
-    setPhotoMsg('');
-    const reader = new FileReader();
-    reader.onload = (ev) => setPhotoPreview(ev.target.result);
-    reader.readAsDataURL(file);
-  };
-
-  const matchFromPhoto = async () => {
-    if (!photoFile) { setPhotoMsg('Please select a photo first.'); return; }
-    setPhotoMatching(true);
-    setPhotoMsg('Detecting face in photo…');
-    setCheckinMsg(''); setCheckinError('');
-    try {
-      await loadModels();
-      const result = await detectFromImage(photoFile);
-      if (!result) {
-        setPhotoMsg('❌ No face detected. Use a clear, front-facing, well-lit photo.');
-        setPhotoMatching(false);
-        return;
-      }
-      const customers = enrolledRef.current;
-      if (customers.length === 0) {
-        setPhotoMsg('❌ No enrolled faces. Enroll a customer first via Customers → Edit.');
-        setPhotoMatching(false);
-        return;
-      }
-      const m = matchDescriptor(customers, result.descriptor);
-      const distStr = m.distance.toFixed(3);
-      if (!m.matched) {
-        setPhotoMsg(`😐 No match — closest: "${m.closest}" dist=${distStr} (need ≤0.60). Try re-enrolling with a similar photo.`);
-        setPhotoMatching(false);
-        return;
-      }
-      const res = await customerAPI.byMess(m.messId);
-      applyMatch(res.data);
-      setPhotoMsg(`✅ Matched: ${res.data.name} (distance ${distStr})`);
-    } catch (err) {
-      setPhotoMsg('❌ Error: ' + err.message);
-    } finally {
-      setPhotoMatching(false);
-    }
-  };
-
-  const clearPhoto = () => {
-    setPhotoFile(null); setPhotoPreview(null); setPhotoMsg('');
-    if (photoFileRef.current) photoFileRef.current.value = '';
   };
 
   // ── manual ID lookup ───────────────────────────────────────────────────────
@@ -317,9 +315,10 @@ export default function Scanner() {
 
   const clearMatch = () => {
     matchCustomerRef.current = null;
+    consecutiveRef.current   = 0;
+    lastMessIdRef.current    = null;
     setMatchCustomer(null); setCheckinMsg(''); setCheckinError('');
     setReEnrollTarget(null); setReEnrollMsg('');
-    // Don't clear the overlay — tracking loop keeps drawing
   };
 
   const canScan = modelStatus === 'ready' && cameraOn;
@@ -339,21 +338,11 @@ export default function Scanner() {
               <div className="spinner-border spinner-border-sm" /> Loading models…
             </span>
           )}
-          {modelStatus === 'ready' && (
-            <span className="badge d-flex align-items-center gap-1"
-              style={{ background: enrolledCount > 0 ? '#f0fdf4' : '#fffbeb', color: enrolledCount > 0 ? '#16a34a' : '#b45309', borderRadius: 8, padding: '6px 12px', fontSize: 13 }}>
-              <i className="bi bi-person-bounding-box" /> {enrolledCount} enrolled
-            </span>
-          )}
           {modelStatus === 'error' && (
             <span className="badge" style={{ background: '#fef2f2', color: '#ef4444', borderRadius: 8, padding: '6px 12px', fontSize: 13 }}>
               <i className="bi bi-exclamation-triangle me-1" />Models not loaded
             </span>
           )}
-          <button className="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
-            onClick={async () => { const d = await loadEnrolled(); setStatusMsg(`Refreshed — ${d.length} enrolled face(s).`); }}>
-            <i className="bi bi-arrow-clockwise" /> Refresh
-          </button>
         </div>
       </div>
 
@@ -396,40 +385,6 @@ export default function Scanner() {
                     <Button variant="outline-secondary" onClick={async () => { stopCamera(); await startCamera(); }}>
                       <i className="bi bi-arrow-clockwise me-1" />Restart Camera
                     </Button>
-                  </div>
-                </Tab>
-
-                {/* Photo Match tab */}
-                <Tab eventKey="photo" title={<><i className="bi bi-image me-1" />Match from Photo</>}>
-                  <p className="text-muted small mb-2">
-                    Upload a photo to test face recognition without a live camera. Useful for demos and testing.
-                  </p>
-                  <input
-                    ref={photoFileRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={onPhotoChange}
-                    className="form-control form-control-sm mb-2"
-                    style={{ maxWidth: 400 }}
-                  />
-                  {photoPreview && (
-                    <img
-                      src={photoPreview}
-                      alt="To match"
-                      style={{ width: '100%', maxWidth: 400, maxHeight: 300, objectFit: 'contain', borderRadius: 6, border: '1px solid #dee2e6', display: 'block', marginBottom: 8 }}
-                    />
-                  )}
-                  {photoMatching && <ProgressBar animated now={100} label="Detecting…" className="mb-2" style={{ maxWidth: 400 }} />}
-                  {photoMsg && (
-                    <Alert variant={photoMsg.startsWith('✅') ? 'success' : photoMsg.startsWith('😐') ? 'warning' : 'danger'} className="py-2 small mb-2">
-                      {photoMsg}
-                    </Alert>
-                  )}
-                  <div className="d-flex gap-2">
-                    <Button variant="primary" onClick={matchFromPhoto} disabled={photoMatching || !photoFile}>
-                      {photoMatching ? <><Spinner size="sm" className="me-1" />Matching…</> : <><i className="bi bi-search me-1" />Match Face in Photo</>}
-                    </Button>
-                    <Button variant="outline-secondary" onClick={clearPhoto} disabled={photoMatching}>Clear</Button>
                   </div>
                 </Tab>
 
@@ -480,7 +435,21 @@ export default function Scanner() {
               {!matchCustomer ? (
                 <div className="text-center text-muted py-4">
                   <div style={{ fontSize: 48 }}>👤</div>
-                  <p className="mt-2">No subscriber identified yet.<br />Scan a face, upload a photo, or enter a Mess ID.</p>
+                  <p className="mt-2">No subscriber identified yet.<br />Scan a face or enter a Mess ID.</p>
+                </div>
+              ) : matchCustomer === 'unknown' ? (
+                <div className="text-center py-4">
+                  <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                    <i className="bi bi-person-x-fill" style={{ fontSize: 36, color: '#ef4444' }} />
+                  </div>
+                  <h5 style={{ color: '#ef4444' }}>Unknown Person</h5>
+                  <p className="text-muted small mb-3">This person is not enrolled in this mess.<br />They do not have an active subscription.</p>
+                  <div className="alert py-2 small" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', borderRadius: 10 }}>
+                    <i className="bi bi-shield-x me-2" />Access not permitted
+                  </div>
+                  <Button variant="outline-primary" size="sm" className="mt-2" onClick={() => window.location.href='/customers/new'}>
+                    <i className="bi bi-person-plus me-1" />Enroll this person
+                  </Button>
                 </div>
               ) : (
                 <>

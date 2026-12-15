@@ -14,7 +14,8 @@ app.use(morgan('dev'));
 // Health check
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
-// API routes (no auth required — open access for the college demo)
+// API routes
+app.use('/api/auth',       require('./routes/authRoutes'));
 app.use('/api/customers',  require('./routes/customerRoutes'));
 app.use('/api/attendance', require('./routes/attendanceRoutes'));
 app.use('/api/payments',   require('./routes/paymentRoutes'));

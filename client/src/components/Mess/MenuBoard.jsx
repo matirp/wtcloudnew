@@ -12,32 +12,43 @@ const MEALS = [
 ];
 
 export default function MenuBoard() {
-  const [menu,    setMenu]    = useState({ date: todayStr(), breakfast: '', lunch: '', dinner: '' });
-  const [week,    setWeek]    = useState([]);
-  const [editing, setEditing] = useState(false);
-  const [form,    setForm]    = useState({});
-  const [msg,     setMsg]     = useState('');
-  const [saving,  setSaving]  = useState(false);
+  const [menu,       setMenu]       = useState({ date: todayStr(), breakfast: '', lunch: '', dinner: '' });
+  const [week,       setWeek]       = useState([]);
+  const [editingDay, setEditingDay] = useState(null);
+  const [form,       setForm]       = useState({ breakfast: '', lunch: '', dinner: '' });
+  const [msg,        setMsg]        = useState('');
+  const [saving,     setSaving]     = useState(false);
 
   const load = async () => {
     const [mRes, wRes] = await Promise.all([menuAPI.get(), menuAPI.week()]);
     setMenu(mRes.data);
     setWeek(wRes.data);
-    setForm({ breakfast: mRes.data.breakfast, lunch: mRes.data.lunch, dinner: mRes.data.dinner });
   };
 
   useEffect(() => { load(); }, []);
 
-  const save = async (e) => {
-    e.preventDefault();
+  const startEdit = (day) => {
+    setEditingDay(day.date);
+    setForm({
+      breakfast: day.breakfast || '',
+      lunch:     day.lunch     || '',
+      dinner:    day.dinner    || '',
+    });
+  };
+
+  const saveDay = async (date) => {
     setSaving(true);
     try {
-      const res = await menuAPI.save({ ...form, date: todayStr() });
-      setMenu(res.data); setEditing(false);
-      setMsg('Menu saved.'); setTimeout(() => setMsg(''), 2500);
+      await menuAPI.save({ ...form, date });
+      setEditingDay(null);
+      setMsg('Menu saved for ' + date + '.');
+      setTimeout(() => setMsg(''), 2500);
       load();
-    } catch (err) { setMsg('Save failed: ' + (err.response?.data?.message || err.message)); }
-    finally { setSaving(false); }
+    } catch (err) {
+      setMsg('Save failed: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -47,10 +58,6 @@ export default function MenuBoard() {
           <h2>Meal Menu</h2>
           <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
-        <button className="btn btn-primary d-flex align-items-center gap-2" onClick={() => setEditing(!editing)}>
-          <i className={`bi ${editing ? 'bi-x-lg' : 'bi-pencil'}`} />
-          {editing ? 'Cancel' : "Edit Today's Menu"}
-        </button>
       </div>
 
       {msg && (
@@ -65,57 +72,36 @@ export default function MenuBoard() {
           <h5><i className="bi bi-journal-check me-2 text-primary" />Today's Menu</h5>
         </div>
         <div className="app-card-body">
-          {editing ? (
-            <form onSubmit={save}>
-              {MEALS.map((m) => (
-                <div key={m.key} className="mb-3">
-                  <label className="form-label d-flex align-items-center gap-2">
-                    <span style={{ width: 28, height: 28, background: m.bg, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: m.color }}>
-                      <i className={`bi ${m.icon}`} />
-                    </span>
-                    {m.label}
-                  </label>
-                  <textarea className="form-control" rows={2}
-                    placeholder={`Items for ${m.label} (comma-separated)…`}
-                    value={form[m.key] || ''} onChange={(e) => setForm({ ...form, [m.key]: e.target.value })} />
-                </div>
-              ))}
-              <button type="submit" className="btn btn-primary" disabled={saving}>
-                <i className="bi bi-save me-2" />{saving ? 'Saving…' : 'Save Menu'}
-              </button>
-            </form>
-          ) : (
-            <div className="row g-3">
-              {MEALS.map((m) => (
-                <div key={m.key} className="col-md-4">
-                  <div className="meal-card card-hover h-100">
-                    <img
-                      src={m.img}
-                      alt={m.label}
-                      className="meal-card-img"
-                      onError={(e) => { e.target.style.display='none'; }}
-                    />
-                    <div className="meal-card-body">
-                      <div className="meal-card-label d-flex align-items-center gap-1" style={{ color: m.color }}>
-                        <i className={`bi ${m.icon}`} />{m.label}
-                        <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94a3b8', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>{m.time}</span>
-                      </div>
-                      <div className="meal-card-items">
-                        {menu[m.key] || <span className="text-muted fst-italic">Not set</span>}
-                      </div>
+          <div className="row g-3">
+            {MEALS.map((m) => (
+              <div key={m.key} className="col-md-4">
+                <div className="meal-card card-hover h-100">
+                  <img
+                    src={m.img}
+                    alt={m.label}
+                    className="meal-card-img"
+                    onError={(e) => { e.target.style.display='none'; }}
+                  />
+                  <div className="meal-card-body">
+                    <div className="meal-card-label d-flex align-items-center gap-1" style={{ color: m.color }}>
+                      <i className={`bi ${m.icon}`} />{m.label}
+                      <span style={{ marginLeft: 'auto', fontSize: 11, color: '#94a3b8', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>{m.time}</span>
+                    </div>
+                    <div className="meal-card-items">
+                      {menu[m.key] || <span className="text-muted fst-italic">Not set</span>}
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Week */}
+      {/* Upcoming Days */}
       <div className="app-card">
         <div className="app-card-header">
-          <h5><i className="bi bi-calendar-week me-2 text-primary" />This Week</h5>
+          <h5><i className="bi bi-calendar-week me-2 text-primary" />Upcoming Days</h5>
         </div>
         <div className="table-responsive">
           <table className="table app-table mb-0">
@@ -125,11 +111,13 @@ export default function MenuBoard() {
                 <th><i className="bi bi-brightness-high me-1" />Breakfast</th>
                 <th><i className="bi bi-sun me-1" />Lunch</th>
                 <th><i className="bi bi-moon-stars me-1" />Dinner</th>
+                <th style={{ width: 130 }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {week.map((d) => {
                 const isToday = d.date === todayStr();
+                const isEditing = editingDay === d.date;
                 return (
                   <tr key={d.date} style={isToday ? { background: '#eff6ff' } : {}}>
                     <td>
@@ -138,9 +126,71 @@ export default function MenuBoard() {
                       </span>
                       {isToday && <span className="badge ms-2" style={{ background: '#3b82f6', color: '#fff', borderRadius: 6, fontSize: 11 }}>Today</span>}
                     </td>
-                    <td style={{ fontSize: 13 }}>{d.breakfast || <span className="text-muted">—</span>}</td>
-                    <td style={{ fontSize: 13 }}>{d.lunch     || <span className="text-muted">—</span>}</td>
-                    <td style={{ fontSize: 13 }}>{d.dinner    || <span className="text-muted">—</span>}</td>
+                    {isEditing ? (
+                      <>
+                        <td>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Breakfast items…"
+                            value={form.breakfast}
+                            onChange={(e) => setForm({ ...form, breakfast: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Lunch items…"
+                            value={form.lunch}
+                            onChange={(e) => setForm({ ...form, lunch: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            placeholder="Dinner items…"
+                            value={form.dinner}
+                            onChange={(e) => setForm({ ...form, dinner: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <div className="d-flex gap-1">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              disabled={saving}
+                              onClick={() => saveDay(d.date)}
+                            >
+                              {saving ? '…' : 'Save'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-secondary"
+                              onClick={() => setEditingDay(null)}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td style={{ fontSize: 13 }}>{d.breakfast || <span className="text-muted">—</span>}</td>
+                        <td style={{ fontSize: 13 }}>{d.lunch     || <span className="text-muted">—</span>}</td>
+                        <td style={{ fontSize: 13 }}>{d.dinner    || <span className="text-muted">—</span>}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-primary"
+                            onClick={() => startEdit(d)}
+                          >
+                            <i className="bi bi-pencil me-1" />Set
+                          </button>
+                        </td>
+                      </>
+                    )}
                   </tr>
                 );
               })}

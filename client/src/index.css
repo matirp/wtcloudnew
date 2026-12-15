@@ -274,3 +274,54 @@ code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12p
   .dashboard-hero { height: 120px; }
   .dashboard-hero-content h1 { font-size: 20px; }
 }
+
+/* ── Moving Animations & Visual Polish ─────────────────────────────────────── */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.55s ease-out both;
+}
+
+.animate-float {
+  animation: floatSlow 4s ease-in-out infinite;
+}
+
+.app-card,
+.card-hover {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12) !important;
+}
+
+.img-zoom {
+  overflow: hidden;
+}
+
+.img-zoom img {
+  transition: transform 0.45s ease;
+}
+
+.img-zoom:hover img {
+  transform: scale(1.06);
+}

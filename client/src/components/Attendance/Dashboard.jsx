@@ -2,12 +2,8 @@ import { useEffect, useState } from 'react';
 import { Row, Col, Spinner, Badge } from 'react-bootstrap';
 import { customerAPI } from '../../api/customers';
 import { attendanceAPI } from '../../api/attendance';
-import { noticeAPI } from '../../api/notices';
 import { menuAPI } from '../../api/menu';
 import { todayStr, MEAL_SLOTS } from '../../utils/slot';
-
-const PRIORITY_VARIANT = { normal: 'secondary', important: 'warning', urgent: 'danger' };
-const PRIORITY_ICON    = { normal: 'bi-info-circle', important: 'bi-exclamation-triangle', urgent: 'bi-exclamation-octagon' };
 
 // Real food images from Unsplash (free, no API key)
 const MEAL_IMAGES = {
@@ -34,7 +30,6 @@ const STAT_DEFS = (stats, todayCount) => [
 export default function Dashboard() {
   const [stats,    setStats]    = useState(null);
   const [todayLog, setTodayLog] = useState([]);
-  const [notices,  setNotices]  = useState([]);
   const [menu,     setMenu]     = useState(null);
   const [loading,  setLoading]  = useState(true);
 
@@ -42,12 +37,10 @@ export default function Dashboard() {
     Promise.all([
       customerAPI.stats(),
       attendanceAPI.all({ date: todayStr() }),
-      noticeAPI.list(),
       menuAPI.get(),
-    ]).then(([sRes, aRes, nRes, mRes]) => {
+    ]).then(([sRes, aRes, mRes]) => {
       setStats(sRes.data);
       setTodayLog(aRes.data);
-      setNotices(nRes.data);
       setMenu(mRes.data);
     }).finally(() => setLoading(false));
   }, []);
@@ -74,7 +67,7 @@ export default function Dashboard() {
       <div className="dashboard-hero mb-4">
         <img
           src="https://images.unsplash.com/photo-1567521464027-f127ff144326?w=1200&q=80"
-          alt="College mess"
+          alt="Mess dining"
         />
         <div className="dashboard-hero-content">
           <h1>{greeting}, Admin</h1>
@@ -178,35 +171,6 @@ export default function Dashboard() {
                         {items || <span className="text-muted fst-italic">Not set yet</span>}
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </Col>
-
-        {/* ── Notices ── */}
-        <Col lg={4}>
-          <div className="app-card h-100">
-            <div className="app-card-header">
-              <h5><i className="bi bi-megaphone me-2 text-primary" />Notices</h5>
-              <Badge bg="secondary" style={{ borderRadius: 6 }}>{notices.length}</Badge>
-            </div>
-            <div className="app-card-body" style={{ maxHeight: 380, overflowY: 'auto' }}>
-              {notices.length === 0 ? (
-                <div className="empty-state" style={{ padding: '24px 0' }}>
-                  <i className="bi bi-megaphone" style={{ fontSize: 36 }} />
-                  <p>No active notices</p>
-                </div>
-              ) : notices.map((n) => {
-                const v = PRIORITY_VARIANT[n.priority];
-                return (
-                  <div key={n._id} className={`alert alert-${v} py-2 px-3 mb-2`} style={{ borderRadius: 10 }}>
-                    <div className="d-flex align-items-center gap-2 mb-1">
-                      <i className={`bi ${PRIORITY_ICON[n.priority]}`} />
-                      <strong style={{ fontSize: 13 }}>{n.title}</strong>
-                    </div>
-                    <div style={{ fontSize: 12 }}>{n.body}</div>
                   </div>
                 );
               })}

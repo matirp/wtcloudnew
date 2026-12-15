@@ -1,9 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { group: 'Main', items: [
-    { to: '/scanner',    icon: 'bi-camera-video-fill', label: 'Scanner'    },
     { to: '/dashboard',  icon: 'bi-grid-1x2-fill',     label: 'Dashboard'  },
+    { to: '/scanner',    icon: 'bi-camera-video-fill', label: 'Scanner'    },
   ]},
   { group: 'Subscribers', items: [
     { to: '/customers',  icon: 'bi-people-fill',        label: 'Customers'  },
@@ -13,7 +14,6 @@ const NAV_ITEMS = [
   { group: 'Operations', items: [
     { to: '/menu',       icon: 'bi-journal-richtext',   label: 'Menu'       },
     { to: '/payments',   icon: 'bi-credit-card-fill',   label: 'Payments'   },
-    { to: '/notices',    icon: 'bi-megaphone-fill',     label: 'Notices'    },
   ]},
 ];
 
@@ -24,6 +24,7 @@ export { AVATAR_COLORS };
 
 export default function Sidebar() {
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
 
   return (
     <aside className="sidebar">
@@ -38,7 +39,7 @@ export default function Sidebar() {
         </div>
         <div>
           <div className="sidebar-brand-text">MessMgmt</div>
-          <div className="sidebar-brand-sub">College Mess System</div>
+          <div className="sidebar-brand-sub">Mess Management System</div>
         </div>
       </Link>
 
@@ -67,10 +68,18 @@ export default function Sidebar() {
           <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'linear-gradient(135deg,#3b82f6,#6366f1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <i className="bi bi-person-fill" style={{ color: '#fff', fontSize: 14 }} />
           </div>
-          <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0' }}>Admin</div>
-            <div style={{ fontSize: 11, color: '#475569' }}>Mess Manager</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || 'Admin'}</div>
+            <div style={{ fontSize: 11, color: '#475569', textTransform: 'capitalize' }}>{user?.role || 'Mess Manager'}</div>
           </div>
+          <button
+            type="button"
+            onClick={logout}
+            title="Logout"
+            className="btn btn-sm btn-link text-secondary p-1"
+          >
+            <i className="bi bi-box-arrow-right" style={{ fontSize: 16 }} />
+          </button>
         </div>
       </div>
     </aside>

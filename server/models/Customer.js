@@ -46,16 +46,16 @@ const customerSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Auto-generate a sequential messId (MESS-0001) before validation runs.
+// Auto-generate a sequential numeric messId (1, 2, 3, ...) before validation runs.
 customerSchema.pre('validate', async function (next) {
   if (this.isNew && !this.messId) {
     try {
       const count = await mongoose.models.Customer.countDocuments();
       let n = count + 1;
-      let candidate = `MESS-${String(n).padStart(4, '0')}`;
+      let candidate = String(n);
       while (await mongoose.models.Customer.exists({ messId: candidate })) {
         n += 1;
-        candidate = `MESS-${String(n).padStart(4, '0')}`;
+        candidate = String(n);
       }
       this.messId = candidate;
     } catch (err) {
