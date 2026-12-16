@@ -11,30 +11,18 @@ function signToken(user) {
 }
 
 // POST /api/auth/register
-// Customer self-registration: creates the mess subscription + linked user account.
-// Optional 128-value faceDescriptor enrolls the customer's face for the scanner.
+// Mess owner registration: creates an admin/owner account with their mess name.
 router.post('/register', async (req, res, next) => {
   try {
-    const { name, email, password, phone, planType, faceDescriptor } = req.body;
-    if (!name || !email || !password || !phone || !planType) {
-      return res.status(400).json({ message: 'name, email, password, phone, planType are required' });
+    const { name, messName, email, password } = req.body;
+    if (!name || !messName || !email || !password) {
+      return res.status(400).json({ message: 'name, messName, email, and password are required' });
     }
     if (password.length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
-    let descriptor = undefined;
-    if (faceDescriptor) {
-      if (!Array.isArray(faceDescriptor) || faceDescriptor.length !== 128) {
-        return res.status(400).json({ message: 'faceDescriptor must be an array of 128 numbers' });
-      }
-      descriptor = faceDescriptor;
-    }
-
-    const customer = new Customer({ name, email, phone, planType, faceDescriptor: descriptor });
-    await customer.save();
-
-    const user = new User({ name, email, password, role: 'customer', customerId: customer._id });
+    const user = new User({ name, messName, email, password, role: 'admin' });
     await user.save();
 
     const token = signToken(user);
@@ -43,14 +31,12 @@ router.post('/register', async (req, res, next) => {
       user: {
         id: user._id,
         name: user.name,
+        messName: user.messName,
         email: user.email,
         role: user.role,
-        customerId: customer._id,
-        messId: customer.messId,
       },
     });
   } catch (err) {
-    // If user creation fails after customer was saved, clean up the orphan customer.
     if (err.code === 11000 && err.keyValue && err.keyValue.email) {
       return res.status(409).json({ message: 'Email already exists' });
     }
@@ -76,6 +62,7 @@ router.post('/login', async (req, res, next) => {
       user: {
         id: user._id,
         name: user.name,
+        messName: user.messName,
         email: user.email,
         role: user.role,
         customerId: user.customerId,

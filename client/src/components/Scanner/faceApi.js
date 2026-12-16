@@ -24,7 +24,7 @@ export async function detectFaceFull(video) {
   if (!video || video.readyState < 2) return null;
   try {
     const result = await faceapi
-      .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 }))
+      .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }))
       .withFaceLandmarks()
       .withFaceDescriptor();
     return result || null;
@@ -100,6 +100,7 @@ export function matchDescriptor(customers, liveDescriptor) {
   const live = Array.from(liveDescriptor); // Float32Array → plain array
   let best = null;
   let bestDist = Infinity;
+  let secondBestDist = Infinity;
 
   for (const c of customers) {
     if (!Array.isArray(c.faceDescriptor) || c.faceDescriptor.length !== 128) continue;
@@ -109,13 +110,21 @@ export function matchDescriptor(customers, liveDescriptor) {
       sum += d * d;
     }
     const dist = Math.sqrt(sum);
-    if (dist < bestDist) { bestDist = dist; best = c; }
+    if (dist < bestDist) {
+      secondBestDist = bestDist;
+      bestDist = dist;
+      best = c;
+    } else if (dist < secondBestDist) {
+      secondBestDist = dist;
+    }
   }
 
   if (!best) return { matched: false, messId: null, name: null, distance: 1, closest: null };
 
-  const THRESHOLD = 0.6;
-  const matched = bestDist <= THRESHOLD;
+  const THRESHOLD = 0.45;
+  const MIN_MARGIN = 0.05;
+  const clearWinner = secondBestDist === Infinity || (secondBestDist - bestDist) >= MIN_MARGIN;
+  const matched = bestDist <= THRESHOLD && clearWinner;
   return {
     matched,
     messId:  matched ? best.messId : null,

@@ -3,6 +3,7 @@ import { Row, Col, Spinner, Badge } from 'react-bootstrap';
 import { customerAPI } from '../../api/customers';
 import { attendanceAPI } from '../../api/attendance';
 import { menuAPI } from '../../api/menu';
+import { useAuth } from '../../context/AuthContext';
 import { todayStr, MEAL_SLOTS } from '../../utils/slot';
 
 // Real food images from Unsplash (free, no API key)
@@ -28,6 +29,7 @@ const STAT_DEFS = (stats, todayCount) => [
 ];
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [stats,    setStats]    = useState(null);
   const [todayLog, setTodayLog] = useState([]);
   const [menu,     setMenu]     = useState(null);
@@ -70,7 +72,7 @@ export default function Dashboard() {
           alt="Mess dining"
         />
         <div className="dashboard-hero-content">
-          <h1>{greeting}, Owner</h1>
+          <h1>{greeting}, {user?.name || 'Owner'}</h1>
           <p>{dateStr}</p>
           <p style={{ fontSize: 13, opacity: .75, marginTop: 4 }}>
             {todayLog.length} check-in{todayLog.length !== 1 ? 's' : ''} today &nbsp;·&nbsp;

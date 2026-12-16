@@ -58,6 +58,10 @@ export default function CustomerForm() {
     const errs = validateForm(form, ['name', 'email', 'phone']);
     setErrors(errs);
     if (Object.keys(errs).length) return;
+    if (!isEdit && !faceDescriptor) {
+      setServerError('Please enroll a face (via webcam or photo) before creating the customer.');
+      return;
+    }
     setSaving(true);
     setServerError('');
     try {
@@ -162,9 +166,8 @@ export default function CustomerForm() {
             )}
             {!isEdit && (
               <div className="mb-3">
-                <Form.Check type="checkbox" label="Enroll face for scanning (optional)"
-                  checked={showFace} onChange={(e) => setShowFace(e.target.checked)} />
-                {showFace && <div className="mt-2"><FaceCapture onCapture={setFaceDescriptor} /></div>}
+                <Form.Label className="fw-semibold">Face Enrollment <span className="text-danger">*</span></Form.Label>
+                <div className="mt-1"><FaceCapture onCapture={setFaceDescriptor} /></div>
               </div>
             )}
 

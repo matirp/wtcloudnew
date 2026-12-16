@@ -208,8 +208,14 @@ export default function Scanner() {
           if (!matchCustomerRef.current) {
             matchCustomerRef.current = 'unknown';
             setMatchCustomer('unknown');
-            setStatusMsg(`Unknown person detected — not enrolled in this mess (dist=${distStr})`);
+            setStatusMsg('Unknown person detected — not enrolled in this mess');
           }
+          return;
+        }
+
+        // Already verified for this person — keep showing "Verified"
+        if (matchCustomerRef.current && matchCustomerRef.current !== 'unknown' &&
+            matchCustomerRef.current.messId === m.messId) {
           return;
         }
 
@@ -221,18 +227,15 @@ export default function Scanner() {
           consecutiveRef.current += 1;
         }
 
-        setStatusMsg(`Verifying… ${consecutiveRef.current}/3 (${m.messId}, dist=${distStr})`);
-
-        if (consecutiveRef.current < 3) return; // not confirmed yet
+        if (consecutiveRef.current < 3) {
+          setStatusMsg('Verifying…');
+          return;
+        }
 
         // ── Confirmed match ───────────────────────────────────────────────
-        // Don't re-fetch if already showing the same person
-        if (matchCustomerRef.current && matchCustomerRef.current !== 'unknown' &&
-            matchCustomerRef.current.messId === m.messId) return;
-
         const res = await customerAPI.byMess(m.messId);
         applyMatch(res.data);
-        setStatusMsg(`Matched: ${res.data.name} (distance ${distStr})`);
+        setStatusMsg('Verified');
       } catch (frameErr) { setDebugLine('frame error: ' + frameErr.message); }
     }, 700);
   };
@@ -245,6 +248,7 @@ export default function Scanner() {
     lastMessIdRef.current  = null;
     setScanning(false);
     drawOverlay(null, null);
+    clearMatch();
     setStatusMsg('Scanning stopped.');
   };
 
@@ -370,11 +374,6 @@ export default function Scanner() {
                     <FaceOverlay canvasRef={canvasRef} />
                   </div>
                   <p className="mt-2 mb-1 text-muted small" style={{ minHeight: 36 }}>{statusMsg}</p>
-                  {debugLine && (
-                    <div className="mb-2 px-2 py-1 rounded small" style={{ background: '#0d1117', color: '#3fb950', fontFamily: 'monospace', fontSize: 11 }}>
-                      🔍 {debugLine}
-                    </div>
-                  )}
                   <div className="d-flex flex-wrap gap-2">
                     {!scanning
                       ? <Button variant="primary" onClick={startScanning} disabled={!canScan}>
@@ -497,6 +496,42 @@ export default function Scanner() {
           </Card>
         </Col>
       </Row>
+
+      {/* How the Scanner Works Guide */}
+      <Card className="app-card border-0 mt-4">
+        <Card.Body className="p-4">
+          <h5 className="fw-bold mb-3">
+            <i className="bi bi-info-circle me-2 text-primary" />
+            How the Scanner Works
+          </h5>
+          <Row className="g-3">
+            <Col md={3}>
+              <div className="p-3 rounded-3 bg-light h-100">
+                <div className="fw-semibold mb-1"><span className="badge bg-primary me-2">1</span>Start Camera</div>
+                <p className="text-muted small mb-0">Click <strong>Start Scanning</strong> to turn on live face detection via your webcam.</p>
+              </div>
+            </Col>
+            <Col md={3}>
+              <div className="p-3 rounded-3 bg-light h-100">
+                <div className="fw-semibold mb-1"><span className="badge bg-primary me-2">2</span>Face or Mess ID</div>
+                <p className="text-muted small mb-0">Enrolled members are matched automatically, or you can enter their numeric <strong>Mess ID</strong> below.</p>
+              </div>
+            </Col>
+            <Col md={3}>
+              <div className="p-3 rounded-3 bg-light h-100">
+                <div className="fw-semibold mb-1"><span className="badge bg-primary me-2">3</span>Verify &amp; Slot</div>
+                <p className="text-muted small mb-0">Review the subscriber's remaining meals and validity. The current meal slot is auto-selected.</p>
+              </div>
+            </Col>
+            <Col md={3}>
+              <div className="p-3 rounded-3 bg-light h-100">
+                <div className="fw-semibold mb-1"><span className="badge bg-primary me-2">4</span>Check In</div>
+                <p className="text-muted small mb-0">Click <strong>Check In</strong> to log attendance and deduct 1 meal credit. Duplicate check-ins are blocked.</p>
+              </div>
+            </Col>
+          </Row>
+        </Card.Body>
+      </Card>
     </Container>
   );
 }

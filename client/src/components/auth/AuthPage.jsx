@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Container, Row, Col, Card, Form, Button, Alert, Spinner, Navbar, Nav, Badge, Modal } from 'react-bootstrap';
+import { Container, Row, Col, Card, Form, Button, Alert, Spinner, Navbar, Nav, Badge, Modal, InputGroup } from 'react-bootstrap';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -25,13 +25,13 @@ const STEPS = [
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^\d{10}$/;
 
 export default function AuthPage() {
   const { login, register } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [activeSection, setActiveSection] = useState('home');
   const [modalMode, setModalMode] = useState(null); // 'login' | 'register' | null
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -40,9 +40,8 @@ export default function AuthPage() {
 
   const [regForm, setRegForm] = useState({
     name: '',
+    messName: '',
     email: '',
-    phone: '',
-    planType: '1M',
     password: '',
   });
   const [regErrors, setRegErrors] = useState({});
@@ -90,9 +89,9 @@ export default function AuthPage() {
 
   const validateRegister = () => {
     const errs = {};
-    if (regForm.name.trim().length < 2) errs.name = 'Name must be at least 2 characters.';
+    if (regForm.name.trim().length < 2) errs.name = 'Owner name must be at least 2 characters.';
+    if (regForm.messName.trim().length < 2) errs.messName = 'Mess name must be at least 2 characters.';
     if (!EMAIL_RE.test(regForm.email.trim())) errs.email = 'Enter a valid email address.';
-    if (!PHONE_RE.test(regForm.phone.trim())) errs.phone = 'Enter a valid 10-digit phone number.';
     if (regForm.password.length < 6) errs.password = 'Password must be at least 6 characters.';
     setRegErrors(errs);
     return Object.keys(errs).length === 0;
@@ -119,25 +118,13 @@ export default function AuthPage() {
     setSubmitting(true);
     try {
       await register({
-        ...regForm,
         name: regForm.name.trim(),
+        messName: regForm.messName.trim(),
         email: regForm.email.trim(),
-        phone: regForm.phone.trim(),
+        password: regForm.password,
       });
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setError('');
-    setSubmitting(true);
-    try {
-      await login('admin@mess.local', 'admin123');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Demo login failed');
     } finally {
       setSubmitting(false);
     }
@@ -335,7 +322,7 @@ export default function AuthPage() {
       >
         <Modal.Header closeButton className="border-0 pb-0">
           <Modal.Title className="fw-bold fs-5">
-            {modalMode === 'login' ? 'Sign In' : 'Register Account'}
+            {modalMode === 'login' ? 'Sign In' : 'Register Your Mess'}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="pt-2 pb-4 px-4">
@@ -357,45 +344,58 @@ export default function AuthPage() {
               </Form.Group>
               <Form.Group className="mb-3">
                 <Form.Label className="small fw-semibold">Password</Form.Label>
-                <Form.Control
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="Enter password"
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                  isInvalid={!!loginErrors.password}
-                />
-                <Form.Control.Feedback type="invalid">{loginErrors.password}</Form.Control.Feedback>
+                <InputGroup hasValidation>
+                  <Form.Control
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    placeholder="Enter password"
+                    value={loginForm.password}
+                    onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                    isInvalid={!!loginErrors.password}
+                  />
+                  <Button
+                    variant="outline-secondary"
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`} />
+                  </Button>
+                  <Form.Control.Feedback type="invalid">{loginErrors.password}</Form.Control.Feedback>
+                </InputGroup>
               </Form.Group>
               <Button type="submit" variant="primary" className="w-100 py-2 fw-semibold" disabled={submitting}>
                 {submitting ? <Spinner size="sm" /> : 'Sign In'}
-              </Button>
-              <Button
-                type="button"
-                variant="outline-secondary"
-                className="w-100 py-2 mt-2 fw-semibold"
-                disabled={submitting}
-                onClick={handleDemoLogin}
-              >
-                <i className="bi bi-lightning-charge me-1" />
-                Demo Quick Login (Owner)
               </Button>
             </Form>
           ) : (
             <Form noValidate onSubmit={handleRegister}>
               <Form.Group className="mb-2">
-                <Form.Label className="small fw-semibold">Full Name</Form.Label>
+                <Form.Label className="small fw-semibold">Owner Name</Form.Label>
                 <Form.Control
                   type="text"
                   required
                   minLength={2}
-                  placeholder="John Doe"
+                  placeholder="Rajesh Sharma"
                   value={regForm.name}
                   onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
                   isInvalid={!!regErrors.name}
                 />
                 <Form.Control.Feedback type="invalid">{regErrors.name}</Form.Control.Feedback>
+              </Form.Group>
+              <Form.Group className="mb-2">
+                <Form.Label className="small fw-semibold">Mess Name</Form.Label>
+                <Form.Control
+                  type="text"
+                  required
+                  minLength={2}
+                  placeholder="Sharma's Mess"
+                  value={regForm.messName}
+                  onChange={(e) => setRegForm({ ...regForm, messName: e.target.value })}
+                  isInvalid={!!regErrors.messName}
+                />
+                <Form.Control.Feedback type="invalid">{regErrors.messName}</Form.Control.Feedback>
               </Form.Group>
               <Form.Group className="mb-2">
                 <Form.Label className="small fw-semibold">Email</Form.Label>
@@ -409,45 +409,31 @@ export default function AuthPage() {
                 />
                 <Form.Control.Feedback type="invalid">{regErrors.email}</Form.Control.Feedback>
               </Form.Group>
-              <Form.Group className="mb-2">
-                <Form.Label className="small fw-semibold">Phone</Form.Label>
-                <Form.Control
-                  type="tel"
-                  required
-                  pattern="\d{10}"
-                  placeholder="9876543210"
-                  value={regForm.phone}
-                  onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                  isInvalid={!!regErrors.phone}
-                />
-                <Form.Control.Feedback type="invalid">{regErrors.phone}</Form.Control.Feedback>
-              </Form.Group>
-              <Form.Group className="mb-2">
-                <Form.Label className="small fw-semibold">Plan</Form.Label>
-                <Form.Select
-                  value={regForm.planType}
-                  onChange={(e) => setRegForm({ ...regForm, planType: e.target.value })}
-                >
-                  {PLANS.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name} ({p.meals} meals)</option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
               <Form.Group className="mb-3">
                 <Form.Label className="small fw-semibold">Password</Form.Label>
-                <Form.Control
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="At least 6 characters"
-                  value={regForm.password}
-                  onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
-                  isInvalid={!!regErrors.password}
-                />
-                <Form.Control.Feedback type="invalid">{regErrors.password}</Form.Control.Feedback>
+                <InputGroup hasValidation>
+                  <Form.Control
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    placeholder="At least 6 characters"
+                    value={regForm.password}
+                    onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                    isInvalid={!!regErrors.password}
+                  />
+                  <Button
+                    variant="outline-secondary"
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`} />
+                  </Button>
+                  <Form.Control.Feedback type="invalid">{regErrors.password}</Form.Control.Feedback>
+                </InputGroup>
               </Form.Group>
               <Button type="submit" variant="primary" className="w-100 py-2 fw-semibold" disabled={submitting}>
-                {submitting ? <Spinner size="sm" /> : 'Create Account'}
+                {submitting ? <Spinner size="sm" /> : 'Register Mess'}
               </Button>
             </Form>
           )}

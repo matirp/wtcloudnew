@@ -13,7 +13,7 @@ async function seed() {
     console.log(`Admin already exists (${email}). Skipping.`);
   } else {
     await User.create({
-      name: process.env.ADMIN_NAME || 'Mess Admin',
+      name: process.env.ADMIN_NAME || 'Rajesh Sharma',
       email,
       password: process.env.ADMIN_PASSWORD || 'admin123',
       role: 'admin',

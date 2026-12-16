@@ -38,7 +38,7 @@ export default function Sidebar() {
           />
         </div>
         <div>
-          <div className="sidebar-brand-text">{user?.messName || user?.name || 'DineSync'}</div>
+          <div className="sidebar-brand-text">{user?.messName || "Sharma's Mess"}</div>
           <div className="sidebar-brand-sub">Mess Management System</div>
         </div>
       </Link>
